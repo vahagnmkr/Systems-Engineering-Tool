@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc --project tsconfig.json --outDir dist",
-    "start": "node dist/apps/agent-runtime/src/server.js",
+    "start": "tsx src/server.ts",
     "lint": "echo 'agent-runtime lint placeholder'",
     "test": "echo 'agent-runtime test placeholder'",
     "typecheck": "tsc --project tsconfig.json",

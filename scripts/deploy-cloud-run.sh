@@ -1,32 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_ID="${PROJECT_ID:?Set PROJECT_ID to your Google/Firebase project id}"
+PROJECT_ID="${PROJECT_ID:?Set PROJECT_ID}"
 REGION="${REGION:-us-central1}"
 WEB_SERVICE="${WEB_SERVICE:-se-platform-web}"
 AGENT_SERVICE="${AGENT_SERVICE:-se-platform-agent-runtime}"
 REPOSITORY="${REPOSITORY:-se-platform}"
 IMAGE_PREFIX="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+WEB_IMAGE="${IMAGE_PREFIX}/web:${STAMP}"
+AGENT_IMAGE="${IMAGE_PREFIX}/agent-runtime:${STAMP}"
 
-: "${DATABASE_URL:?Set DATABASE_URL for managed Postgres}"
-: "${REDIS_URL:?Set REDIS_URL for managed Redis or compatible Redis endpoint}"
-: "${S3_ENDPOINT:?Set S3_ENDPOINT for GCS/S3-compatible storage endpoint}"
+: "${DATABASE_URL:?Set DATABASE_URL}"
+: "${REDIS_URL:?Set REDIS_URL}"
+: "${S3_ENDPOINT:?Set S3_ENDPOINT}"
 : "${S3_BUCKET:?Set S3_BUCKET}"
-: "${AGENT_RUNTIME_SECRET:?Set AGENT_RUNTIME_SECRET; use the same value for web and agent runtime}"
+: "${AGENT_RUNTIME_SECRET:?Set AGENT_RUNTIME_SECRET}"
 : "${OPENAI_CODEX_ENCRYPTION_KEY:?Set OPENAI_CODEX_ENCRYPTION_KEY}"
 
-WEB_IMAGE="${IMAGE_PREFIX}/web:$(date +%Y%m%d-%H%M%S)"
-AGENT_IMAGE="${IMAGE_PREFIX}/agent-runtime:$(date +%Y%m%d-%H%M%S)"
-
-printf 'Using project %s in %s\n' "$PROJECT_ID" "$REGION"
-
 gcloud config set project "$PROJECT_ID"
-gcloud services enable \
-  artifactregistry.googleapis.com \
-  cloudbuild.googleapis.com \
-  run.googleapis.com \
-  firebase.googleapis.com \
-  firebasehosting.googleapis.com
 
 gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >/dev/null 2>&1 || \
   gcloud artifacts repositories create "$REPOSITORY" \
@@ -34,8 +26,27 @@ gcloud artifacts repositories describe "$REPOSITORY" --location "$REGION" >/dev/
     --location="$REGION" \
     --description="SE Platform containers"
 
-gcloud builds submit . --tag "$AGENT_IMAGE" --file docker/Dockerfile.agent-runtime
-gcloud builds submit . --tag "$WEB_IMAGE" --file docker/Dockerfile.web
+TMP_AGENT="$(mktemp)"
+TMP_WEB="$(mktemp)"
+
+cat > "$TMP_AGENT" <<YAML
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'docker/Dockerfile.agent-runtime', '-t', '${AGENT_IMAGE}', '.']
+images:
+  - '${AGENT_IMAGE}'
+YAML
+
+cat > "$TMP_WEB" <<YAML
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'docker/Dockerfile.web', '-t', '${WEB_IMAGE}', '.']
+images:
+  - '${WEB_IMAGE}'
+YAML
+
+gcloud builds submit . --config "$TMP_AGENT"
+gcloud builds submit . --config "$TMP_WEB"
 
 gcloud run deploy "$AGENT_SERVICE" \
   --image "$AGENT_IMAGE" \
@@ -55,5 +66,5 @@ gcloud run deploy "$WEB_SERVICE" \
   --port 3000 \
   --set-env-vars "DATABASE_URL=${DATABASE_URL},AGENT_RUNTIME_URL=${AGENT_URL},AGENT_RUNTIME_SECRET=${AGENT_RUNTIME_SECRET},OPENAI_CODEX_ENCRYPTION_KEY=${OPENAI_CODEX_ENCRYPTION_KEY},NEXTAUTH_URL=${NEXTAUTH_URL:-},NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-}"
 
-printf '\nCloud Run deployed. Agent URL: %s\n' "$AGENT_URL"
-printf 'Now run: firebase deploy --only hosting --project %s\n' "$PROJECT_ID"
+echo "Cloud Run deployed. Agent URL: ${AGENT_URL}"
+echo "Next: firebase deploy --only hosting --project ${PROJECT_ID}"

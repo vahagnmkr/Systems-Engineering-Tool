@@ -53,7 +53,7 @@ gcloud run deploy "$AGENT_SERVICE" \
   --region "$REGION" \
   --platform managed \
   --allow-unauthenticated \
-  --port 3001 \
+  --port 8080 \
   --set-env-vars "DATABASE_URL=${DATABASE_URL},REDIS_URL=${REDIS_URL},S3_ENDPOINT=${S3_ENDPOINT},S3_BUCKET=${S3_BUCKET},AGENT_RUNTIME_SECRET=${AGENT_RUNTIME_SECRET},OPENAI_CODEX_ENCRYPTION_KEY=${OPENAI_CODEX_ENCRYPTION_KEY}"
 
 AGENT_URL="$(gcloud run services describe "$AGENT_SERVICE" --region "$REGION" --format='value(status.url)')"
@@ -63,7 +63,7 @@ gcloud run deploy "$WEB_SERVICE" \
   --region "$REGION" \
   --platform managed \
   --allow-unauthenticated \
-  --port 3000 \
+  --port 8080 \
   --set-env-vars "DATABASE_URL=${DATABASE_URL},AGENT_RUNTIME_URL=${AGENT_URL},AGENT_RUNTIME_SECRET=${AGENT_RUNTIME_SECRET},OPENAI_CODEX_ENCRYPTION_KEY=${OPENAI_CODEX_ENCRYPTION_KEY},NEXTAUTH_URL=${NEXTAUTH_URL:-},NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-}"
 
 echo "Cloud Run deployed. Agent URL: ${AGENT_URL}"

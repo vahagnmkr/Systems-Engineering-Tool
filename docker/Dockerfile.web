@@ -26,7 +26,6 @@ RUN DATABASE_URL=$BUILD_DATABASE_URL \
     AGENT_RUNTIME_URL=$AGENT_RUNTIME_URL \
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY \
     pnpm --filter @se-platform/web build
-RUN pnpm prune --prod
 
 FROM node:22-bookworm-slim AS runner
 WORKDIR /app

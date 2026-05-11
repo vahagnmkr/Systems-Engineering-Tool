@@ -1,0 +1,281 @@
+[
+  {
+    "key": "front.cover",
+    "title": "Cover Metadata",
+    "kind": "front_matter",
+    "ordinal": 10,
+    "generationPolicy": "auto",
+    "inputProfiles": ["front_matter", "program_context"],
+    "description": "Document identification, program metadata, and release information."
+  },
+  {
+    "key": "front.approvals",
+    "title": "Document Approval",
+    "kind": "front_matter",
+    "ordinal": 20,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["front_matter", "stakeholders"],
+    "description": "Approvers, signatories, and authority chain."
+  },
+  {
+    "key": "front.revision_history",
+    "title": "Revision History",
+    "kind": "front_matter",
+    "ordinal": 30,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["front_matter"],
+    "description": "Controlled revision log for the SEMP."
+  },
+  {
+    "key": "front.toc",
+    "title": "Table of Contents",
+    "kind": "front_matter",
+    "ordinal": 40,
+    "generationPolicy": "auto",
+    "inputProfiles": [],
+    "description": "Generated document outline for export."
+  },
+  {
+    "key": "1",
+    "title": "Purpose and Scope",
+    "kind": "section",
+    "ordinal": 100,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["program_context"],
+    "description": "Mission, scope, intended audience, and SEMP purpose."
+  },
+  {
+    "key": "2",
+    "title": "Applicable and Reference Documents",
+    "kind": "section",
+    "ordinal": 200,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["references"],
+    "description": "SEP, standards, contracts, and governing references."
+  },
+  {
+    "key": "3",
+    "title": "Technical Summary",
+    "kind": "section",
+    "ordinal": 300,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["program_context", "technical_baseline"],
+    "description": "System overview, technical objectives, constraints, and lifecycle framing."
+  },
+  {
+    "key": "4",
+    "title": "Technical Effort Integration",
+    "kind": "section",
+    "ordinal": 400,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["organization", "communications"],
+    "description": "Organization, IPTs, coordination model, and integration governance."
+  },
+  {
+    "key": "5",
+    "title": "Common Technical Processes Implementation",
+    "kind": "section",
+    "ordinal": 500,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["processes", "reviews"],
+    "description": "Planned execution of the technical processes across the project lifecycle."
+  },
+  {
+    "key": "6",
+    "title": "Affordability, Cost-Effectiveness, and Value Engineering",
+    "kind": "section",
+    "ordinal": 600,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["cost_and_value"],
+    "description": "Affordability constraints, value engineering approach, and cost drivers."
+  },
+  {
+    "key": "7",
+    "title": "Methods, Tools, Infrastructure, and Environments",
+    "kind": "section",
+    "ordinal": 700,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["methods_and_tools"],
+    "description": "MBSE, tool baseline, digital engineering environment, and supporting infrastructure."
+  },
+  {
+    "key": "8",
+    "title": "Baselines, Configuration Control, and Technical Data",
+    "kind": "section",
+    "ordinal": 800,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["configuration_management"],
+    "description": "Baselines, change control policy, and technical data products."
+  },
+  {
+    "key": "9",
+    "title": "Technology Insertion and Critical Technology Transition",
+    "kind": "section",
+    "ordinal": 900,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["technology_transition"],
+    "description": "TRL posture, insertion strategy, and transition planning for critical technologies."
+  },
+  {
+    "key": "10",
+    "title": "Verification and Validation",
+    "kind": "section",
+    "ordinal": 1000,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["verification_and_validation"],
+    "description": "V&V approach, coverage posture, and evidence strategy."
+  },
+  {
+    "key": "11",
+    "title": "Problem Resolution Methodology",
+    "kind": "section",
+    "ordinal": 1100,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["problem_resolution"],
+    "description": "Issue capture, triage, escalation, and closure workflow."
+  },
+  {
+    "key": "12",
+    "title": "Risk, Opportunity, and Issue Management",
+    "kind": "section",
+    "ordinal": 1200,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["risk_and_opportunity"],
+    "description": "Risk management posture, issue handling, and opportunity framing."
+  },
+  {
+    "key": "13",
+    "title": "Metrics and Technical Performance Measurement",
+    "kind": "section",
+    "ordinal": 1300,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["metrics"],
+    "description": "Technical performance, process metrics, thresholds, and review cadence."
+  },
+  {
+    "key": "14",
+    "title": "Implementation, Deployment, and Production Support",
+    "kind": "section",
+    "ordinal": 1400,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["deployment_and_support"],
+    "description": "Implementation planning, fielding, sustainment, and production support."
+  },
+  {
+    "key": "15",
+    "title": "Training and Resources",
+    "kind": "section",
+    "ordinal": 1500,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["training_and_staffing"],
+    "description": "Training approach, staffing profile, and supporting resources."
+  },
+  {
+    "key": "16",
+    "title": "Integration with Project Plan and Resource Allocation",
+    "kind": "section",
+    "ordinal": 1600,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["schedule_and_resources"],
+    "description": "Linkage to IMS, WBS, budget, and allocation strategy."
+  },
+  {
+    "key": "17",
+    "title": "Compliance Matrices",
+    "kind": "section",
+    "ordinal": 1700,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["compliance"],
+    "description": "Compliance posture and matrix-driven obligations tracking."
+  },
+  {
+    "key": "18",
+    "title": "Acronyms and Glossary",
+    "kind": "section",
+    "ordinal": 1800,
+    "generationPolicy": "auto",
+    "inputProfiles": ["references"],
+    "description": "Acronyms, abbreviations, and domain glossary."
+  },
+  {
+    "key": "appendix.a",
+    "title": "Appendix A – Process Tailoring Matrix",
+    "kind": "appendix",
+    "ordinal": 2010,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["processes", "compliance"],
+    "description": "Tailoring decisions, rationale, and governing references."
+  },
+  {
+    "key": "appendix.b",
+    "title": "Appendix B – Technical Review Entry and Exit Criteria",
+    "kind": "appendix",
+    "ordinal": 2020,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["reviews"],
+    "description": "Review criteria catalogue and evidence expectations."
+  },
+  {
+    "key": "appendix.c",
+    "title": "Appendix C – Decision Database / Trade Study Register",
+    "kind": "appendix",
+    "ordinal": 2030,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["technical_baseline"],
+    "description": "Decision register and trade study tracking shell."
+  },
+  {
+    "key": "appendix.d",
+    "title": "Appendix D – MBSE Methodology",
+    "kind": "appendix",
+    "ordinal": 2040,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["methods_and_tools"],
+    "description": "Modeling conventions, viewpoints, and method constraints."
+  },
+  {
+    "key": "appendix.e",
+    "title": "Appendix E – ISO/IEC/IEEE 24748-4 Compliance Matrix",
+    "kind": "appendix",
+    "ordinal": 2050,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["compliance"],
+    "description": "Standard compliance mapping shell."
+  },
+  {
+    "key": "appendix.f",
+    "title": "Appendix F – SEMP-to-SEP Compliance Matrix",
+    "kind": "appendix",
+    "ordinal": 2060,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["references", "compliance"],
+    "description": "Customer SEP alignment matrix shell."
+  },
+  {
+    "key": "appendix.g",
+    "title": "Appendix G – SE Staffing Profile",
+    "kind": "appendix",
+    "ordinal": 2070,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["training_and_staffing"],
+    "description": "Staffing profile and role loading by period."
+  },
+  {
+    "key": "appendix.h",
+    "title": "Appendix H – Systems Engineering Master Schedule (SEMS)",
+    "kind": "appendix",
+    "ordinal": 2080,
+    "generationPolicy": "input_required",
+    "inputProfiles": ["schedule_and_resources"],
+    "description": "SEMS schedule and milestone alignment shell."
+  },
+  {
+    "key": "artifact.vcrm_summary",
+    "title": "VCRM Summary",
+    "kind": "appendix",
+    "ordinal": 2090,
+    "generationPolicy": "assisted",
+    "inputProfiles": ["verification_and_validation"],
+    "description": "Verification cross-reference matrix summary artifact shell."
+  }
+]

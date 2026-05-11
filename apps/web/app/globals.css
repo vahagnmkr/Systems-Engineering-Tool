@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at top, rgba(110, 168, 255, 0.16), transparent 30%),
+    radial-gradient(circle at 85% 10%, rgba(94, 234, 212, 0.1), transparent 18%),
+    linear-gradient(180deg, #07111f 0%, #0a1324 42%, #0b1220 100%);
+}
+
+body {
+  min-height: 100vh;
+  color: rgb(226 232 240);
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(125, 211, 252, 0.25);
+  color: white;
+}
+
+@layer components {
+  .surface-panel {
+    @apply rounded-[1.5rem] border border-white/10 bg-white/5 shadow-[0_18px_60px_rgba(2,6,23,0.28)] backdrop-blur-xl;
+  }
+
+  .surface-panel-soft {
+    @apply rounded-[1.25rem] border border-white/10 bg-white/[0.04] shadow-[0_10px_40px_rgba(2,6,23,0.18)] backdrop-blur-md;
+  }
+
+  .surface-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400;
+  }
+
+  .surface-title {
+    @apply text-3xl font-semibold tracking-tight text-white md:text-4xl;
+  }
+
+  .surface-subtitle {
+    @apply text-sm leading-6 text-slate-300;
+  }
+
+  .app-rail {
+    @apply w-[84px] rounded-[1.75rem] border border-white/10 bg-slate-950/90 shadow-[0_18px_60px_rgba(2,6,23,0.42)] backdrop-blur-xl md:w-[272px];
+  }
+
+  .app-rail-header {
+    @apply flex items-center gap-3 border-b border-white/10 px-3 py-4 md:px-4;
+  }
+
+  .app-rail-logo {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-cyan-300/25 bg-cyan-400/10 text-lg font-bold text-cyan-100;
+  }
+
+  .app-rail-brand-wrap {
+    @apply hidden min-w-0 flex-1 md:block;
+  }
+
+  .app-rail-brand {
+    @apply truncate text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400;
+  }
+
+  .app-rail-brand-hint {
+    @apply mt-1 truncate text-sm text-slate-500;
+  }
+
+  .app-rail-nav {
+    @apply flex-1 space-y-2 px-3 py-4 md:px-4;
+  }
+
+  .app-rail-link {
+    @apply flex items-center gap-3 rounded-2xl border border-transparent px-2 py-2.5 text-slate-300 transition hover:border-white/10 hover:bg-white/[0.06] hover:text-white;
+  }
+
+  .app-rail-link-active {
+    @apply border-white/10 bg-white/[0.09] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)];
+  }
+
+  .app-rail-glyph {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-lg font-semibold text-slate-100;
+  }
+
+  .app-rail-glyph-active {
+    @apply border-cyan-300/30 bg-cyan-400/15 text-cyan-100;
+  }
+
+  .app-rail-copy {
+    @apply hidden min-w-0 flex-1 flex-col overflow-hidden whitespace-nowrap md:flex;
+  }
+
+  .app-rail-footer {
+    @apply flex items-center gap-3 border-t border-white/10 px-3 py-4 text-[11px] font-medium text-slate-500 md:px-4;
+  }
+
+  .app-rail-footer-badge {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-sm text-slate-300;
+  }
+
+  .app-rail-footer-copy {
+    @apply hidden leading-5 md:block;
+  }
+
+  .requirements-split-shell {
+    @apply flex min-h-[calc(100vh-10rem)] bg-white text-slate-900;
+  }
+
+  .requirements-list-pane {
+    @apply min-w-[520px] border-r border-slate-200 bg-white;
+  }
+
+  .requirements-review-pane {
+    @apply min-w-0 flex-1 bg-slate-50;
+  }
+
+  .requirements-splitter {
+    @apply relative w-3 cursor-col-resize bg-slate-100 transition hover:bg-slate-200;
+  }
+
+  .requirements-splitter-handle {
+    @apply absolute left-1/2 top-1/2 h-16 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-400;
+  }
+}

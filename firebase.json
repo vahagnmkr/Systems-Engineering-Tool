@@ -1,0 +1,19 @@
+{
+  "hosting": {
+    "public": "apps/web/public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "run": {
+          "serviceId": "se-platform-web",
+          "region": "us-central1"
+        }
+      }
+    ]
+  }
+}

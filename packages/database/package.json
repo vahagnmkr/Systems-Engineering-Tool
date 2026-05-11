@@ -1,0 +1,22 @@
+{
+  "name": "@se-platform/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate": "prisma migrate dev",
+    "seed": "node --experimental-strip-types prisma/seed.ts",
+    "lint": "echo 'database lint placeholder'",
+    "test": "echo 'database test placeholder'",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.7.2",
+    "prisma": "^6.19.2",
+    "typescript": "^5.9.3"
+  }
+}

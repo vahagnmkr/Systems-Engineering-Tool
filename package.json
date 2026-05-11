@@ -1,0 +1,21 @@
+{
+  "name": "se-platform",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "guard:requirements-analysis": "./scripts/verify-no-legacy-requirement-analysis.sh",
+    "dev": "pnpm --parallel --filter @se-platform/web --filter @se-platform/agent-runtime dev",
+    "dev:local": "./scripts/dev-local.sh",
+    "build": "corepack pnpm -r build",
+    "lint": "corepack pnpm -r lint",
+    "test": "corepack pnpm -r test",
+    "typecheck": "corepack pnpm -r typecheck",
+    "migrate": "corepack pnpm --filter @se-platform/database prisma migrate dev"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.86.1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "@se-platform/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "echo 'config lint placeholder'",
+    "test": "echo 'config test placeholder'",
+    "typecheck": "echo 'config typecheck placeholder'"
+  }
+}

@@ -1,0 +1,36 @@
+substitutions:
+  _REGION: us-central1
+  _SERVICE: se-platform-web
+  _REPOSITORY: se-platform
+  _AGENT_RUNTIME_URL: https://se-platform-agent-runtime-REPLACE_ME.a.run.app
+  _NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_live_REPLACE_ME
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=docker/Dockerfile.web
+      - --build-arg=AGENT_RUNTIME_URL=${_AGENT_RUNTIME_URL}
+      - --build-arg=NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${_NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=8080
+      - --set-env-vars=NODE_ENV=production,AGENT_RUNTIME_URL=${_AGENT_RUNTIME_URL},NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=${_NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
+      - --set-secrets=DATABASE_URL=se-platform-database-url:latest,AUTH_SECRET=se-platform-auth-secret:latest
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA

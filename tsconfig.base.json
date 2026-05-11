@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowJs": false,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "baseUrl": ".",
+    "paths": {
+      "@se-platform/database": ["packages/database/src/index.ts"],
+      "@se-platform/shared-types": ["packages/shared-types/src/index.ts"],
+      "@se-platform/agent-runtime/*": ["apps/agent-runtime/src/*"],
+      "@se-platform/config/*": ["packages/config/*"],
+      "@/*": ["apps/web/*"]
+    }
+  }
+}

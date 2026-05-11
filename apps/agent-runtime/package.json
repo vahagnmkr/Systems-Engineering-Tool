@@ -1,0 +1,30 @@
+{
+  "name": "@se-platform/agent-runtime",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc --project tsconfig.json --outDir dist",
+    "start": "node dist/apps/agent-runtime/src/server.js",
+    "lint": "echo 'agent-runtime lint placeholder'",
+    "test": "echo 'agent-runtime test placeholder'",
+    "typecheck": "tsc --project tsconfig.json",
+    "requirements:eval": "tsx src/agents/requirements/eval-runner.ts",
+    "requirements:eval:report": "tsx src/agents/requirements/eval-report.ts"
+  },
+  "dependencies": {
+    "@se-platform/database": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@openai/codex": "^0.118.0",
+    "@openai/codex-sdk": "^0.118.0",
+    "openai": "^6.34.0",
+    "openai-oauth": "^1.0.2",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.17",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3"
+  }
+}

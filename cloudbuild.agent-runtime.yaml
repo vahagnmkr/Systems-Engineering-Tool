@@ -1,0 +1,35 @@
+substitutions:
+  _REGION: us-central1
+  _SERVICE: se-platform-agent-runtime
+  _REPOSITORY: se-platform
+  _S3_BUCKET: se-platform-prod
+  _S3_ENDPOINT: https://storage.googleapis.com
+  _ANALYSIS_JOB_CONCURRENCY: "4"
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=docker/Dockerfile.agent-runtime
+      - --tag=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA
+      - --region=${_REGION}
+      - --platform=managed
+      - --no-allow-unauthenticated
+      - --port=8080
+      - --set-env-vars=NODE_ENV=production,S3_BUCKET=${_S3_BUCKET},S3_ENDPOINT=${_S3_ENDPOINT},ANALYSIS_JOB_CONCURRENCY=${_ANALYSIS_JOB_CONCURRENCY}
+      - --set-secrets=DATABASE_URL=se-platform-database-url:latest,REDIS_URL=se-platform-redis-url:latest,OPENAI_CODEX_ENCRYPTION_KEY=se-platform-openai-codex-encryption-key:latest,GOOGLE_GEMINI_CLIENT_ID=se-platform-google-gemini-client-id:latest,GOOGLE_GEMINI_CLIENT_SECRET=se-platform-google-gemini-client-secret:latest,GOOGLE_GEMINI_PROJECT_ID=se-platform-google-gemini-project-id:latest
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$SHORT_SHA

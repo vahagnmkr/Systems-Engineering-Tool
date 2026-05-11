@@ -1,0 +1,16 @@
+{
+  "name": "@se-platform/shared-types",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "lint": "echo 'shared-types lint placeholder'",
+    "test": "echo 'shared-types test placeholder'",
+    "typecheck": "tsc --project tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

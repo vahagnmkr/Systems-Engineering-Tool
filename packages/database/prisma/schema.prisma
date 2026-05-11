@@ -1,0 +1,956 @@
+generator client {
+  previewFeatures = ["postgresqlExtensions"]
+  provider        = "prisma-client-js"
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgvector(map: "vector")]
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+enum RequirementStatus {
+  DRAFT
+  REVIEWED
+  APPROVED
+}
+
+enum RequirementLifecycleState {
+  DRAFT
+  ANALYZED
+  NEEDS_CLARIFICATION
+  READY_FOR_REVIEW
+  REVIEWED
+  ACCEPTED
+  BASELINED
+  CHANGED_AFTER_BASELINE
+  VERIFICATION_LINKED
+  VERIFIED
+}
+
+enum TestCaseStatus {
+  DRAFT
+  READY
+  EXECUTED
+  PASSED
+  FAILED
+}
+
+enum RiskCategory {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum RiskStatus {
+  OPEN
+  MITIGATED
+  CLOSED
+}
+
+enum ModuleScope {
+  PROJECT
+  REQUIREMENTS
+  ARCHITECTURE
+  VERIFICATION
+  RISK
+}
+
+enum ConflictStatus {
+  OPEN
+  RESOLVED
+}
+
+enum ProviderType {
+  ANTHROPIC
+  OPENAI
+  GOOGLE
+}
+
+enum AnalysisJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum AnalysisJobType {
+  REQUIREMENT_ANALYSIS
+  ARCHITECTURE_ANALYSIS
+  ARCHITECTURE_GENERATION
+}
+
+enum SempDocumentStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  ARCHIVED
+}
+
+enum SempSectionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  READY_FOR_REVIEW
+  REVIEWED
+  APPROVED
+  BLOCKED
+}
+
+enum SempArtifactType {
+  MATRIX
+  REGISTER
+  TABLE
+  APPENDIX
+  NOTE
+}
+
+enum SempFindingSeverity {
+  INFO
+  WARNING
+  ERROR
+}
+
+enum SempFindingStatus {
+  OPEN
+  RESOLVED
+  ACCEPTED
+}
+
+enum SempAnalysisRunType {
+  READINESS
+  SECTION_DRAFT
+  EVIDENCE_MAP
+  ARTIFACT_GENERATION
+  REVIEW
+}
+
+enum SempAnalysisRunStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum SempExportFormat {
+  DOCX
+  PDF
+  JSON
+}
+
+enum SempExportStatus {
+  QUEUED
+  GENERATED
+  FAILED
+}
+
+enum ProjectEventType {
+  PROJECT_CREATED
+  REQUIREMENT_CREATED
+  REQUIREMENT_UPDATED
+  REQUIREMENT_ANALYZED
+  REQUIREMENT_REWRITE_ACCEPTED
+  REQUIREMENT_BASELINED
+  REQUIREMENT_TRACE_LINKED
+  TEST_CASE_CREATED
+  RISK_CREATED
+  ARCHITECTURE_UPDATED
+}
+
+model Workspace {
+  id          String                @id @default(uuid()) @db.Uuid
+  name        String
+  slug        String                @unique
+  ownerId     String?               @db.Uuid
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+  owner       User?                 @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  memberships WorkspaceMembership[]
+  projects    Project[]
+
+  @@map("workspaces")
+}
+
+model User {
+  id               String                @id @default(uuid()) @db.Uuid
+  name             String?
+  email            String                @unique
+  emailVerified    DateTime?
+  passwordHash     String?
+  image            String?
+  primaryProvider ProviderType @default(OPENAI)
+  fallbackProvider ProviderType?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  accounts         Account[]
+  sessions         Session[]
+  projects         Project[]             @relation("ProjectOwner")
+  requirements     Requirement[]         @relation("RequirementOwner")
+  workspaceMemberships WorkspaceMembership[]
+  ownedWorkspaces  Workspace[]           @relation("WorkspaceOwner")
+  requirementRevisions RequirementRevision[] @relation("RequirementRevisionActor")
+  projectEvents    ProjectEvent[]        @relation("ProjectEventActor")
+  analysisJobs     AnalysisJob[]         @relation("AnalysisJobRequester")
+  architectureVersionsCreated ArchitectureVersion[] @relation("ArchitectureVersionAuthor")
+  architectureAnalysesCreated ArchitectureAnalysis[] @relation("ArchitectureAnalysisAuthor")
+
+  @@map("users")
+}
+
+model WorkspaceMembership {
+  workspaceId String        @db.Uuid
+  userId      String        @db.Uuid
+  role        WorkspaceRole @default(MEMBER)
+  createdAt   DateTime      @default(now())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, userId])
+  @@map("workspace_memberships")
+}
+
+model Account {
+  id                String  @id @default(uuid()) @db.Uuid
+  userId            String  @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique
+  userId       String   @db.Uuid
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+  @@unique([token])
+  @@map("verification_tokens")
+}
+
+model Project {
+  id                  String                @id @default(uuid()) @db.Uuid
+  workspaceId         String?               @db.Uuid
+  name                String
+  goals               String?
+  objectives          String?
+  industryDomain      String?
+  systemType          String?
+  applicableStandards String?
+  status              ProjectStatus         @default(ACTIVE)
+  ownerId             String                @db.Uuid
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  owner               User                  @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  workspace           Workspace?            @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  requirementCategories RequirementCategory[]
+  requirements        Requirement[]
+  requirementAnalyses RequirementAnalysis[]
+  requirementRevisions RequirementRevision[]
+  architecture        Architecture[]
+  architectureVersions ArchitectureVersion[]
+  architectureElements ArchitectureElement[]
+  architectureRelationships ArchitectureRelationship[]
+  architectureAnalyses ArchitectureAnalysis[]
+  architectureRequirementCandidates ArchitectureRequirementCandidate[]
+  testCases           TestCase[]
+  risks               Risk[]
+  documents           Document[]
+  documentChunks      DocumentChunk[]
+  requirementBuilderSourceSets RequirementBuilderSourceSet[]
+  requirementBuilderDrafts RequirementBuilderDraft[]
+  conflicts           Conflict[]
+  projectStates       ProjectState[]
+  projectEvents       ProjectEvent[]
+  analysisJobs        AnalysisJob[]
+  sempDocuments       SempDocument[]
+  sempSections        SempSection[]
+  sempInputProfiles   SempInputProfile[]
+  sempArtifacts       SempArtifact[]
+  sempReviewFindings  SempReviewFinding[]
+  sempAnalysisRuns    SempAnalysisRun[]
+  sempExports         SempExport[]
+
+  @@map("projects")
+}
+
+model RequirementCategory {
+  id          String        @id @default(uuid()) @db.Uuid
+  projectId   String        @db.Uuid
+  name        String
+  number      Int
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirements Requirement[]
+
+  @@unique([projectId, number])
+  @@map("requirement_categories")
+}
+
+model Requirement {
+  id                   String                         @id @default(uuid()) @db.Uuid
+  projectId            String                         @db.Uuid
+  categoryId           String?                        @db.Uuid
+  sequenceNumber       Int?
+  text                 String
+  score                Float?
+  scoreBreakdown       Json?
+  suggestedRewrite     String?
+  status               RequirementStatus              @default(DRAFT)
+  lifecycleState       RequirementLifecycleState      @default(DRAFT)
+  baselineLabel        String?
+  changeReason         String?
+  riskFlagged          Boolean                        @default(false)
+  ownerId              String?                        @db.Uuid
+  version              Int                            @default(1)
+  analysisCount        Int                            @default(0)
+  createdAt            DateTime                       @default(now())
+  updatedAt            DateTime                       @updatedAt
+  category             RequirementCategory?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  owner                User?                          @relation("RequirementOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  project              Project                        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  analyses             RequirementAnalysis[]
+  revisions            RequirementRevision[]
+  architectureLinks    RequirementArchitectureLink[]
+  requirementTestLinks RequirementTestLink[]
+  requirementRiskLinks RequirementRiskLink[]
+  analysisJobs         AnalysisJob[]
+  projectEvents        ProjectEvent[]
+  architectureCandidates ArchitectureRequirementCandidate[] @relation("ArchitectureRequirementCandidateRequirement")
+  acceptedBuilderDrafts RequirementBuilderDraft[]
+
+  @@index([projectId, categoryId, sequenceNumber])
+  @@map("requirements")
+}
+
+model Architecture {
+  id               String                       @id @default(uuid()) @db.Uuid
+  projectId        String                       @db.Uuid
+  title            String                       @default("Architecture Workspace")
+  diagramType      String                       @default("system")
+  diagramMermaid   String
+  decisionOverview String?
+  status           String
+  version          Int                          @default(1)
+  currentVersionId String?                      @unique @db.Uuid
+  createdAt        DateTime                     @default(now())
+  updatedAt        DateTime                     @updatedAt
+  project          Project                      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  currentVersion   ArchitectureVersion?         @relation("ArchitectureCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  versions         ArchitectureVersion[]        @relation("ArchitectureVersions")
+  analyses         ArchitectureAnalysis[]
+  analysisJobs     AnalysisJob[]
+
+  @@map("architecture")
+}
+
+model ArchitectureVersion {
+  id                    String                           @id @default(uuid()) @db.Uuid
+  architectureId        String                           @db.Uuid
+  projectId             String                           @db.Uuid
+  versionNumber         Int
+  status                String
+  diagramMermaid        String?
+  decisionOverview      String?
+  changeSummary         String?
+  sourceJson            Json?
+  createdByUserId       String?                          @db.Uuid
+  createdAt             DateTime                         @default(now())
+  updatedAt             DateTime                         @updatedAt
+  architecture          Architecture                     @relation("ArchitectureVersions", fields: [architectureId], references: [id], onDelete: Cascade)
+  currentForArchitecture Architecture?                   @relation("ArchitectureCurrentVersion")
+  project               Project                          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy             User?                            @relation("ArchitectureVersionAuthor", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  elements              ArchitectureElement[]
+  relationships         ArchitectureRelationship[]
+  analyses              ArchitectureAnalysis[]
+  analysisJobs          AnalysisJob[]
+  requirementCandidates ArchitectureRequirementCandidate[]
+
+  @@unique([architectureId, versionNumber])
+  @@index([projectId, createdAt])
+  @@map("architecture_versions")
+}
+
+model ArchitectureElement {
+  id                    String                     @id @default(uuid()) @db.Uuid
+  projectId             String                     @db.Uuid
+  architectureVersionId String                     @db.Uuid
+  key                   String
+  name                  String
+  kind                  String
+  description           String?
+  metadataJson          Json?
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  project               Project                    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  architectureVersion   ArchitectureVersion        @relation(fields: [architectureVersionId], references: [id], onDelete: Cascade)
+  requirementLinks      RequirementArchitectureLink[]
+  outgoingRelationships ArchitectureRelationship[] @relation("ArchitectureRelationshipSource")
+  incomingRelationships ArchitectureRelationship[] @relation("ArchitectureRelationshipTarget")
+
+  @@unique([architectureVersionId, key])
+  @@index([projectId, kind])
+  @@map("architecture_elements")
+}
+
+model ArchitectureRelationship {
+  id                    String              @id @default(uuid()) @db.Uuid
+  projectId             String              @db.Uuid
+  architectureVersionId String              @db.Uuid
+  sourceElementId       String              @db.Uuid
+  targetElementId       String              @db.Uuid
+  kind                  String
+  description           String?
+  metadataJson          Json?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  project               Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  architectureVersion   ArchitectureVersion @relation(fields: [architectureVersionId], references: [id], onDelete: Cascade)
+  sourceElement         ArchitectureElement @relation("ArchitectureRelationshipSource", fields: [sourceElementId], references: [id], onDelete: Cascade)
+  targetElement         ArchitectureElement @relation("ArchitectureRelationshipTarget", fields: [targetElementId], references: [id], onDelete: Cascade)
+
+  @@index([architectureVersionId, kind])
+  @@index([projectId, sourceElementId])
+  @@index([projectId, targetElementId])
+  @@map("architecture_relationships")
+}
+
+model TestCase {
+  id                   String                @id @default(uuid()) @db.Uuid
+  projectId            String                @db.Uuid
+  title                String
+  procedure            String
+  verificationCriteria String
+  status               TestCaseStatus        @default(DRAFT)
+  executedAt           DateTime?
+  resultNotes          String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  project              Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirementLinks     RequirementTestLink[]
+
+  @@map("test_cases")
+}
+
+model Risk {
+  id                  String                @id @default(uuid()) @db.Uuid
+  projectId           String                @db.Uuid
+  sourceRequirementId String?               @db.Uuid
+  likelihood          Int
+  consequence         Int
+  riskLevel           String
+  riskCategory        RiskCategory
+  mitigations         Json
+  status              RiskStatus            @default(OPEN)
+  project             Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirementLinks    RequirementRiskLink[]
+
+  @@map("risks")
+}
+
+model Document {
+  id          String        @id @default(uuid()) @db.Uuid
+  projectId   String        @db.Uuid
+  moduleScope ModuleScope
+  filename    String
+  s3Key       String
+  indexed     Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  chunks      DocumentChunk[]
+  sourceSets  RequirementBuilderSourceDocument[]
+
+  @@map("documents")
+}
+
+model DocumentChunk {
+  id         String               @id @default(uuid()) @db.Uuid
+  documentId String               @db.Uuid
+  projectId  String               @db.Uuid
+  content    String
+  embedding  Unsupported("vector")?
+  chunkIndex Int
+  document   Document             @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  project    Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("document_chunks")
+}
+
+model RequirementBuilderSourceSet {
+  id          String                             @id @default(uuid()) @db.Uuid
+  projectId   String                             @db.Uuid
+  name        String
+  draftGoal   String?
+  focusArea   String?
+  createdAt   DateTime                           @default(now())
+  updatedAt   DateTime                           @updatedAt
+  project     Project                            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  documents   RequirementBuilderSourceDocument[]
+  drafts      RequirementBuilderDraft[]
+
+  @@index([projectId, updatedAt])
+  @@map("requirement_builder_source_sets")
+}
+
+model RequirementBuilderSourceDocument {
+  sourceSetId String                       @db.Uuid
+  documentId  String                       @db.Uuid
+  createdAt   DateTime                     @default(now())
+  sourceSet   RequirementBuilderSourceSet  @relation(fields: [sourceSetId], references: [id], onDelete: Cascade)
+  document    Document                     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([sourceSetId, documentId])
+  @@index([documentId])
+  @@map("requirement_builder_source_documents")
+}
+
+model RequirementBuilderDraft {
+  id                   String                       @id @default(uuid()) @db.Uuid
+  projectId            String                       @db.Uuid
+  sourceSetId          String                       @db.Uuid
+  title                String
+  text                 String
+  rationale            String
+  provenanceJson       Json?
+  ordinal              Int
+  acceptedRequirementId String?                     @db.Uuid
+  createdAt            DateTime                     @default(now())
+  updatedAt            DateTime                     @updatedAt
+  project              Project                      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceSet            RequirementBuilderSourceSet  @relation(fields: [sourceSetId], references: [id], onDelete: Cascade)
+  acceptedRequirement  Requirement?                 @relation(fields: [acceptedRequirementId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, sourceSetId, ordinal])
+  @@index([acceptedRequirementId])
+  @@map("requirement_builder_drafts")
+}
+
+model Conflict {
+  id          String         @id @default(uuid()) @db.Uuid
+  projectId   String         @db.Uuid
+  sourceA     String
+  sourceB     String
+  description String
+  status      ConflictStatus @default(OPEN)
+  project     Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("conflicts")
+}
+
+model ProviderCredential {
+  id                String       @id @default(uuid()) @db.Uuid
+  userId            String       @db.Uuid
+  provider          ProviderType
+  encryptedApiKey   String?
+  oauthAccessToken  String?
+  oauthRefreshToken String?
+  expiresAt         DateTime?
+
+  @@map("provider_credentials")
+}
+
+model ProjectState {
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
+  stateJson Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("project_state")
+}
+
+model RequirementAnalysis {
+  id              String      @id @default(uuid()) @db.Uuid
+  requirementId   String      @db.Uuid
+  projectId       String      @db.Uuid
+  score           Int
+  scoreBreakdown  Json
+  explanation     String
+  suggestedRewrite String
+  model           String
+  provider        String
+  analysisNumber  Int
+  analyzedAt      DateTime    @default(now())
+  requirement     Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  project         Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([requirementId, analysisNumber])
+  @@map("requirement_analyses")
+}
+
+model RequirementRevision {
+  id             String                    @id @default(uuid()) @db.Uuid
+  requirementId  String                    @db.Uuid
+  projectId      String                    @db.Uuid
+  revisionNumber Int
+  text           String
+  status         RequirementStatus
+  lifecycleState RequirementLifecycleState
+  score          Float?
+  suggestedRewrite String?
+  snapshotJson   Json?
+  changeReason   String?
+  createdByUserId String?                  @db.Uuid
+  createdAt      DateTime                  @default(now())
+  requirement    Requirement               @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  project        Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy      User?                     @relation("RequirementRevisionActor", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([requirementId, revisionNumber])
+  @@map("requirement_revisions")
+}
+
+model ProjectEvent {
+  id           String           @id @default(uuid()) @db.Uuid
+  workspaceId  String?          @db.Uuid
+  projectId    String           @db.Uuid
+  requirementId String?         @db.Uuid
+  entityType   String
+  entityId     String
+  eventType    ProjectEventType
+  summary      String
+  detailJson   Json?
+  actorUserId  String?          @db.Uuid
+  createdAt    DateTime         @default(now())
+  project      Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirement  Requirement?     @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  actor        User?            @relation("ProjectEventActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
+  @@index([requirementId, createdAt])
+  @@map("project_events")
+}
+
+model AnalysisJob {
+  id                  String            @id @default(uuid()) @db.Uuid
+  workspaceId         String?           @db.Uuid
+  projectId           String            @db.Uuid
+  requirementId       String?           @db.Uuid
+  architectureId      String?           @db.Uuid
+  architectureVersionId String?         @db.Uuid
+  jobType             AnalysisJobType
+  status              AnalysisJobStatus @default(QUEUED)
+  provider            String?
+  model               String?
+  requestedByUserId   String?           @db.Uuid
+  attempts            Int               @default(0)
+  errorMessage        String?
+  resultJson          Json?
+  createdAt           DateTime          @default(now())
+  startedAt           DateTime?
+  completedAt         DateTime?
+  project             Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirement         Requirement?      @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  architecture        Architecture?     @relation(fields: [architectureId], references: [id], onDelete: Cascade)
+  architectureVersion ArchitectureVersion? @relation(fields: [architectureVersionId], references: [id], onDelete: SetNull)
+  requestedBy         User?             @relation("AnalysisJobRequester", fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  architectureAnalysis ArchitectureAnalysis? @relation("ArchitectureAnalysisJob")
+
+  @@index([projectId, createdAt])
+  @@index([requirementId, createdAt])
+  @@index([architectureId, createdAt])
+  @@index([architectureVersionId, createdAt])
+  @@map("analysis_jobs")
+}
+
+model ArchitectureAnalysis {
+  id                    String                         @id @default(uuid()) @db.Uuid
+  projectId             String                         @db.Uuid
+  architectureId        String                         @db.Uuid
+  architectureVersionId String?                        @db.Uuid
+  jobId                 String?                        @unique @db.Uuid
+  analysisType          String
+  status                String
+  summary               String?
+  findingsJson          Json?
+  recommendationsJson   Json?
+  provider              String?
+  model                 String?
+  createdByUserId       String?                        @db.Uuid
+  createdAt             DateTime                       @default(now())
+  updatedAt             DateTime                       @updatedAt
+  completedAt           DateTime?
+  project               Project                        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  architecture          Architecture                   @relation(fields: [architectureId], references: [id], onDelete: Cascade)
+  architectureVersion   ArchitectureVersion?           @relation(fields: [architectureVersionId], references: [id], onDelete: SetNull)
+  job                   AnalysisJob?                   @relation("ArchitectureAnalysisJob", fields: [jobId], references: [id], onDelete: SetNull)
+  createdBy             User?                          @relation("ArchitectureAnalysisAuthor", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  requirementCandidates ArchitectureRequirementCandidate[]
+
+  @@index([projectId, createdAt])
+  @@index([architectureId, createdAt])
+  @@map("architecture_analyses")
+}
+
+model ArchitectureRequirementCandidate {
+  id                    String              @id @default(uuid()) @db.Uuid
+  projectId             String              @db.Uuid
+  architectureAnalysisId String?            @db.Uuid
+  architectureVersionId String?             @db.Uuid
+  requirementId         String?             @db.Uuid
+  candidateKey          String
+  kind                  String
+  name                  String
+  description           String?
+  rationale             String?
+  confidence            Float?
+  metadataJson          Json?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  project               Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  architectureAnalysis  ArchitectureAnalysis? @relation(fields: [architectureAnalysisId], references: [id], onDelete: SetNull)
+  architectureVersion   ArchitectureVersion? @relation(fields: [architectureVersionId], references: [id], onDelete: SetNull)
+  requirement           Requirement?        @relation("ArchitectureRequirementCandidateRequirement", fields: [requirementId], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, candidateKey])
+  @@index([architectureAnalysisId, createdAt])
+  @@index([requirementId, createdAt])
+  @@map("architecture_requirement_candidates")
+}
+
+model RequirementArchitectureLink {
+  requirementId         String              @db.Uuid
+  architectureElementId String              @db.Uuid
+  notes                 String?
+  createdAt             DateTime            @default(now())
+  requirement           Requirement         @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  architectureElement   ArchitectureElement @relation(fields: [architectureElementId], references: [id], onDelete: Cascade)
+
+  @@id([requirementId, architectureElementId])
+  @@map("requirement_architecture_links")
+}
+
+model RequirementTestLink {
+  requirementId String      @db.Uuid
+  testCaseId    String      @db.Uuid
+  notes         String?
+  createdAt     DateTime    @default(now())
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  testCase      TestCase    @relation(fields: [testCaseId], references: [id], onDelete: Cascade)
+
+  @@id([requirementId, testCaseId])
+  @@map("requirement_test_links")
+}
+
+model RequirementRiskLink {
+  requirementId String      @db.Uuid
+  riskId        String      @db.Uuid
+  notes         String?
+  createdAt     DateTime    @default(now())
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  risk          Risk        @relation(fields: [riskId], references: [id], onDelete: Cascade)
+
+  @@id([requirementId, riskId])
+  @@map("requirement_risk_links")
+}
+
+model SempDocument {
+  id               String             @id @default(uuid()) @db.Uuid
+  projectId        String             @db.Uuid
+  title            String
+  versionLabel     String?
+  summary          String?
+  templateVersion  String             @default("v1")
+  status           SempDocumentStatus @default(DRAFT)
+  readinessScore   Float?
+  metadataJson     Json?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  project          Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sections         SempSection[]
+  inputProfiles    SempInputProfile[]
+  artifacts        SempArtifact[]
+  reviewFindings   SempReviewFinding[]
+  analysisRuns     SempAnalysisRun[]
+  exports          SempExport[]
+
+  @@index([projectId, updatedAt])
+  @@map("semp_documents")
+}
+
+model SempSection {
+  id                 String            @id @default(uuid()) @db.Uuid
+  documentId         String            @db.Uuid
+  projectId          String            @db.Uuid
+  sectionKey         String
+  title              String
+  ordinal            Int
+  kind               String
+  generationPolicy   String
+  status             SempSectionStatus @default(NOT_STARTED)
+  contentMarkdown    String?
+  generatedMarkdown  String?
+  guidanceMarkdown   String?
+  readinessScore     Float?
+  confidenceScore    Float?
+  isLocked           Boolean           @default(false)
+  requiredInputsJson Json?
+  evidenceJson       Json?
+  warningsJson       Json?
+  metadataJson       Json?
+  lastAnalyzedAt     DateTime?
+  lastEditedAt       DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  document           SempDocument      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  project            Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  artifacts          SempArtifact[]
+  reviewFindings     SempReviewFinding[]
+  analysisRuns       SempAnalysisRun[]
+
+  @@unique([documentId, sectionKey])
+  @@index([projectId, status])
+  @@index([projectId, ordinal])
+  @@map("semp_sections")
+}
+
+model SempInputProfile {
+  id                String       @id @default(uuid()) @db.Uuid
+  documentId        String       @db.Uuid
+  projectId         String       @db.Uuid
+  slug              String
+  label             String
+  status            String       @default("NOT_STARTED")
+  completionPercent Int          @default(0)
+  dataJson          Json?
+  notes             String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  document          SempDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  project           Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, slug])
+  @@index([projectId, slug])
+  @@map("semp_input_profiles")
+}
+
+model SempArtifact {
+  id              String           @id @default(uuid()) @db.Uuid
+  documentId      String           @db.Uuid
+  projectId       String           @db.Uuid
+  sectionId       String?          @db.Uuid
+  type            SempArtifactType
+  name            String
+  status          String           @default("DRAFT")
+  contentJson     Json?
+  contentMarkdown String?
+  metadataJson    Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  document        SempDocument     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  section         SempSection?     @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, type])
+  @@index([sectionId, createdAt])
+  @@map("semp_artifacts")
+}
+
+model SempReviewFinding {
+  id             String            @id @default(uuid()) @db.Uuid
+  documentId     String            @db.Uuid
+  projectId      String            @db.Uuid
+  sectionId      String?           @db.Uuid
+  analysisRunId  String?           @db.Uuid
+  severity       SempFindingSeverity
+  status         SempFindingStatus @default(OPEN)
+  category       String
+  title          String
+  detail         String
+  recommendation String?
+  evidenceJson   Json?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  resolvedAt     DateTime?
+  document       SempDocument      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  project        Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  section        SempSection?      @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  analysisRun    SempAnalysisRun?  @relation(fields: [analysisRunId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, severity])
+  @@index([analysisRunId, createdAt])
+  @@map("semp_review_findings")
+}
+
+model SempAnalysisRun {
+  id             String                @id @default(uuid()) @db.Uuid
+  documentId     String                @db.Uuid
+  projectId      String                @db.Uuid
+  sectionId      String?               @db.Uuid
+  runType        SempAnalysisRunType
+  status         SempAnalysisRunStatus @default(QUEUED)
+  sectionKey     String?
+  summary        String?
+  provider       String?
+  model          String?
+  inputJson      Json?
+  resultJson     Json?
+  errorMessage   String?
+  createdAt      DateTime              @default(now())
+  startedAt      DateTime?
+  completedAt    DateTime?
+  document       SempDocument          @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  project        Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  section        SempSection?          @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  reviewFindings SempReviewFinding[]
+
+  @@index([projectId, runType, createdAt])
+  @@index([documentId, createdAt])
+  @@map("semp_analysis_runs")
+}
+
+model SempExport {
+  id              String           @id @default(uuid()) @db.Uuid
+  documentId      String           @db.Uuid
+  projectId       String           @db.Uuid
+  format          SempExportFormat
+  status          SempExportStatus @default(QUEUED)
+  templateVersion String?
+  filename        String?
+  storageKey      String?
+  metadataJson    Json?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  completedAt     DateTime?
+  document        SempDocument     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, format, createdAt])
+  @@map("semp_exports")
+}
+
